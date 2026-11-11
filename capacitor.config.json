@@ -1,0 +1,6 @@
+{
+  "appId": "com.manzara.app",
+  "appName": "Manzara",
+  "webDir": "www",
+  "server": { "url": "https://manzarasocial1.com" }
+}
