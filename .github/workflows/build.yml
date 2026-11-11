@@ -12,16 +12,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
       - run: npm install
       - run: npx cap add android
       - name: Set icon
         run: |
-          IM=$(command -v magick || command -v convert)
           RES=android/app/src/main/res
           rm -rf $RES/mipmap-anydpi-v26
           for s in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             d=${s%%:*}; p=${s##*:}
-            $IM icon-only.png -resize ${p}x${p} $RES/mipmap-$d/ic_launcher.png
+            convert icon-only.png -resize ${p}x${p} $RES/mipmap-$d/ic_launcher.png
             cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
             cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_foreground.png
           done
