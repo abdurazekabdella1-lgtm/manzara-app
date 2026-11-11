@@ -14,6 +14,8 @@ jobs:
           java-version: 17
       - run: npm install
       - run: npx cap add android
+      - run: mkdir -p assets && cp icon-only.png assets/icon-only.png
+      - run: npx @capacitor/assets generate --android --iconBackgroundColor '#ffffff'
       - run: npx cap sync android
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
