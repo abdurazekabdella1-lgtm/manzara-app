@@ -28,24 +28,43 @@ jobs:
       - run: npx cap sync android
       - name: Add Android permissions
         run: |
-          python3 -c '
-          p = "android/app/src/main/AndroidManifest.xml"
-          data = open(p, "r", encoding="utf-8").read()
-          perms = [
-              "<uses-permission android:name=\"android.permission.CAMERA\" />",
-              "<uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
-              "<uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />",
-              "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />"
+          python3 - << 'EOF'
+          from pathlib import Path
+          import re
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest_path.read_text(encoding="utf-8")
+
+          if "xmlns:tools=" not in content:
+              content = re.sub(
+                  r"(<manifest\b)",
+                  r'\1 xmlns:tools="http://schemas.android.com/tools"',
+                  content,
+                  count=1,
+              )
+
+          permissions = [
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.POST_NOTIFICATIONS",
           ]
-          for perm in perms:
-              if perm not in data:
-                  idx = data.find(">")
-                  if idx != -1:
-                      data = data[:idx+1] + "\n    " + perm + data[idx+1:]
-          open(p, "w", encoding="utf-8").write(data)
-          '
+
+          insert_lines = []
+          for perm in permissions:
+              if perm not in content:
+                  insert_lines.append(f'    <uses-permission android:name="{perm}" />')
+
+          if insert_lines and "</manifest>" in content:
+              block = "\n".join(insert_lines) + "\n"
+              content = content.replace("</manifest>", block + "</manifest>", 1)
+
+          manifest_path.write_text(content, encoding="utf-8")
+          EOF
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: manzara-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+permissions:
+  
