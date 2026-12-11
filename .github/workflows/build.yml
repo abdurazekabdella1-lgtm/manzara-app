@@ -27,44 +27,9 @@ jobs:
           done
       - run: npx cap sync android
       - name: Add Android permissions
-        run: |
-          python3 - << 'EOF'
-          from pathlib import Path
-          import re
-
-          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest_path.read_text(encoding="utf-8")
-
-          if "xmlns:tools=" not in content:
-              content = re.sub(
-                  r"(<manifest\b)",
-                  r'\1 xmlns:tools="http://schemas.android.com/tools"',
-                  content,
-                  count=1,
-              )
-
-          permissions = [
-              "android.permission.CAMERA",
-              "android.permission.RECORD_AUDIO",
-              "android.permission.MODIFY_AUDIO_SETTINGS",
-              "android.permission.POST_NOTIFICATIONS",
-          ]
-
-          insert_lines = []
-          for perm in permissions:
-              if perm not in content:
-                  insert_lines.append(f'    <uses-permission android:name="{perm}" />')
-
-          if insert_lines and "</manifest>" in content:
-              block = "\n".join(insert_lines) + "\n"
-              content = content.replace("</manifest>", block + "</manifest>", 1)
-
-          manifest_path.write_text(content, encoding="utf-8")
-          EOF
+        run: python3 -c 'import re; p="android/app/src/main/AndroidManifest.xml"; d=open(p,"r",encoding="utf-8").read(); d=re.sub(r"(<manifest\b)",r"\1 xmlns:tools=\"http://schemas.android.com/tools\"",d,count=1) if "xmlns:tools=" not in d else d; perms=["android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.MODIFY_AUDIO_SETTINGS","android.permission.POST_NOTIFICATIONS"]; add="".join([f"    <uses-permission android:name=\"{x}\" />\n" for x in perms if x not in d]); d=d.replace("</manifest>",add+"</manifest>",1) if add and "</manifest>" in d else d; open(p,"w",encoding="utf-8").write(d)'
       - run: cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: manzara-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-permissions:
-  
